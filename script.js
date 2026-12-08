@@ -108,8 +108,10 @@ function handleProgress() {
   }
 
   const clampedPercent = Math.min(Math.max(percent, 0), 100);
-  progressBar.style.flexBasis = `${clampedPercent}%`;
-  progressBar.style.width = `${clampedPercent}%`;
+  const formatted = `${clampedPercent}%`;
+  progressBar.style.flex = `0 0 ${formatted}`;
+  progressBar.style.flexBasis = formatted;
+  progressBar.style.width = formatted;
 }
 
 function scrub(e) {
