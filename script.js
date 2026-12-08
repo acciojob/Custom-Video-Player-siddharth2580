@@ -1,132 +1,154 @@
 /* edit this file */
 const player = document.querySelector(".player");
-const video = player ? player.querySelector(".viewer") : null;
-const progress = player ? player.querySelector(".progress") : null;
-const progressBar = player ? player.querySelector(".progress__filled") : null;
-const toggle = player ? player.querySelector(".toggle") : null;
-const skipButtons = player ? player.querySelectorAll("[data-skip]") : [];
-const ranges = player ? player.querySelectorAll(".player__slider") : [];
+const video = player ? player.querySelector(".viewer") : document.querySelector(".viewer");
+const progress = player ? player.querySelector(".progress") : document.querySelector(".progress");
+const progressBar = player
+  ? player.querySelector(".progress__filled")
+  : document.querySelector(".progress__filled");
+const toggle = player ? player.querySelector(".toggle") : document.querySelector(".toggle");
+const skipButtons = player ? player.querySelectorAll("[data-skip]") : document.querySelectorAll("[data-skip]");
+const ranges = player ? player.querySelectorAll(".player__slider") : document.querySelectorAll(".player__slider");
 
 let hasVideoError = false;
 
+function getVideoEl() {
+  return video || document.querySelector(".viewer");
+}
+
+function getProgressBarEl() {
+  return progressBar || document.querySelector(".progress__filled");
+}
+
 function isVideoReady() {
-  if (!video || hasVideoError || video.error) return false;
-  const srcAttr = (video.getAttribute("src") || "").trim();
+  const vid = getVideoEl();
+  if (!vid || hasVideoError || vid.error) return false;
+  const srcAttr = (vid.getAttribute("src") || "").trim();
   if (!srcAttr) return false;
-  if (video.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) return false;
+  if (vid.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) return false;
   return true;
 }
 
 function handleVideoError() {
+  const vid = getVideoEl();
+  const container = player || document.querySelector(".player");
   hasVideoError = true;
-  if (video) {
+  if (vid) {
     try {
-      video.pause();
+      vid.pause();
     } catch (_) {}
   }
   if (toggle) {
     toggle.textContent = "►";
   }
-  if (player && !player.querySelector(".player__error")) {
+  if (container && !container.querySelector(".player__error")) {
     const errorMsg = document.createElement("div");
     errorMsg.className = "player__error";
     errorMsg.setAttribute("role", "alert");
     errorMsg.textContent = "Error: Unable to load video source.";
     errorMsg.style.cssText =
       "position:absolute;top:12px;left:12px;background:rgba(185,28,28,0.9);color:#fff;padding:8px 12px;font-size:14px;border-radius:4px;z-index:5;";
-    player.appendChild(errorMsg);
+    container.appendChild(errorMsg);
   }
 }
 
 function clearVideoError() {
   hasVideoError = false;
-  if (player) {
-    const existing = player.querySelector(".player__error");
+  const container = player || document.querySelector(".player");
+  if (container) {
+    const existing = container.querySelector(".player__error");
     if (existing) existing.remove();
   }
 }
 
 function togglePlay() {
-  if (!video) return;
+  const vid = getVideoEl();
+  if (!vid) return;
 
   if (!isVideoReady()) {
     handleVideoError();
     return;
   }
 
-  if (video.paused) {
-    const playPromise = video.play();
+  if (vid.paused) {
+    const playPromise = vid.play();
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(() => {
         handleVideoError();
       });
     }
   } else {
-    video.pause();
+    vid.pause();
   }
 }
 
 function updateButton() {
-  if (!toggle || !video) return;
-  toggle.textContent = video.paused ? "►" : "❚ ❚";
+  const vid = getVideoEl();
+  if (!toggle || !vid) return;
+  toggle.textContent = vid.paused ? "►" : "❚ ❚";
 }
 
 function skip() {
-  if (!video || !this.dataset.skip) return;
+  const vid = getVideoEl();
+  if (!vid || !this.dataset.skip) return;
   const skipSeconds = parseFloat(this.dataset.skip);
   if (Number.isNaN(skipSeconds)) return;
 
-  const current = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+  const current = Number.isFinite(vid.currentTime) ? vid.currentTime : 0;
   const nextTime = current + skipSeconds;
   const maxDuration =
-    Number.isFinite(video.duration) && video.duration > 0
-      ? video.duration
+    Number.isFinite(vid.duration) && vid.duration > 0
+      ? vid.duration
       : Math.max(0, nextTime);
 
-  video.currentTime = Math.min(Math.max(nextTime, 0), maxDuration);
+  vid.currentTime = Math.min(Math.max(nextTime, 0), maxDuration);
   handleProgress();
 }
 
 function handleRangeUpdate() {
-  if (!video || !this.name) return;
+  const vid = getVideoEl();
+  if (!vid || !this.name) return;
   const val = parseFloat(this.value);
   if (Number.isNaN(val)) return;
-  video[this.name] = val;
+  vid[this.name] = val;
 }
 
 function handleProgress() {
-  if (!progressBar) return;
+  const vid = getVideoEl();
+  const bar = getProgressBarEl();
+  if (!bar) return;
 
   let percent = 0;
   if (
-    video &&
-    Number.isFinite(video.duration) &&
-    video.duration > 0 &&
-    Number.isFinite(video.currentTime)
+    vid &&
+    Number.isFinite(vid.duration) &&
+    vid.duration > 0 &&
+    Number.isFinite(vid.currentTime)
   ) {
-    percent = (video.currentTime / video.duration) * 100;
+    percent = (vid.currentTime / vid.duration) * 100;
   }
 
   const clampedPercent = Math.min(Math.max(percent, 0), 100);
   const formatted = `${clampedPercent}%`;
-  progressBar.style.flex = `0 0 ${formatted}`;
-  progressBar.style.flexBasis = formatted;
-  progressBar.style.width = formatted;
+  bar.style.flex = `0 0 ${formatted}`;
+  bar.style.flexBasis = formatted;
+  bar.style.width = formatted;
 }
 
 function scrub(e) {
-  if (!video || !progress) return;
-  if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+  const vid = getVideoEl();
+  const prog = progress || document.querySelector(".progress");
+  if (!vid || !prog) return;
+  if (!Number.isFinite(vid.duration) || vid.duration <= 0) return;
 
-  const rect = progress.getBoundingClientRect();
+  const rect = prog.getBoundingClientRect();
   const offsetX =
-    typeof e.offsetX === "number" && e.target === progress
+    typeof e.offsetX === "number" && e.target === prog
       ? e.offsetX
       : e.clientX - rect.left;
-  const width = rect.width || progress.offsetWidth || 1;
+  const width = rect.width || prog.offsetWidth || 1;
   const ratio = Math.min(Math.max(offsetX / width, 0), 1);
 
-  video.currentTime = ratio * video.duration;
+  vid.currentTime = ratio * vid.duration;
   handleProgress();
 }
 
